@@ -1740,6 +1740,13 @@ a.hj:hover,.hjl:hover{background:var(--p1-soft)}
 .hjl{display:flex;flex-direction:column;gap:3px;min-width:0;text-decoration:none;color:inherit;margin:-12px -16px 0;padding:12px 16px 0;border-radius:inherit}
 .hj b{font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hj em{font-style:normal;font-size:12px;line-height:1.35;color:var(--muted);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.fatpg .fprow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.fatpg .fprow:first-of-type{border-top:0}
+.fatpg .fprow .n{display:flex;flex-direction:column;min-width:0}
+.fatpg .fprow .n b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fatpg .fprow small{font-size:12px;color:var(--muted)}.fatpg .fprow small.bad{color:var(--bad);font-weight:600}
+@media (max-width:600px){.fatpg .fprow{grid-template-columns:auto minmax(0,1fr) auto}.fatpg .fprow>.btn{grid-column:2/-1;justify-self:start}}
+.dmes .dmesl{font-size:14px;font-weight:600;min-width:118px;text-align:center;white-space:nowrap}
 .hj em.bad{color:var(--bad);font-weight:600}
 .hj .lnk{align-self:flex-start;margin-top:1px}
 .agora{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:14px 20px;border-left:4px solid var(--muted)}
@@ -2255,7 +2262,7 @@ function m3(b,l,r,ln){if(_eq(l,r))return l;if(_eq(b,l))return r;if(_eq(b,r))retu
     return ln?l:r}
   if(_isO(l)&&_isO(r)){const o={};const bb=_isO(b)?b:{};new Set(Object.keys(l).concat(Object.keys(r))).forEach(k=>{const v=m3(bb[k],l[k],r[k],ln);if(v!==undefined)o[k]=v});return o}
   return ln?l:r}
-const APP_VER="2026.12.01-7";const APP_NOME="Dominoes";const APP_DATA="2026-12-01";let NOVA_VER=false,VER_CHK=0;
+const APP_VER="2026.12.02-1";const APP_NOME="Dominoes";const APP_DATA="2026-12-02";let NOVA_VER=false,VER_CHK=0;
 async function checaVersao(){if(!/^https?:$/.test(location.protocol)||Date.now()-VER_CHK<20*60e3||NOVA_VER)return;VER_CHK=Date.now();try{const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"});const tx=await r.text();const m=/const APP_VER="([^"]+)"/.exec(tx);if(m&&m[1]!==APP_VER){NOVA_VER=true;if(typeof render==="function"&&!UI.modal)render()}}catch(_){}}
 function gdNeedsReauth(){return GD_ENABLED&&gdCfg().on&&!!gClientId()&&!gdTok()&&navigator.onLine&&!UI.demo}
 async function gdTryReauth(){if(UI.dirty||UI.modal||document.visibilityState!=="visible")return false;let last=0;try{last=+sessionStorage.getItem("mf-gtry")||0}catch(_){}if(Date.now()-last<10*60e3)return false;try{sessionStorage.setItem("mf-gtry",String(Date.now()))}catch(_){}
@@ -2790,10 +2797,10 @@ function banner(){
   ${step(false,3,"<b>Cadastre o básico:</b> salário e contas fixas, seus cartões e os gastos do dia a dia.",`<a class="btn sm" href="#fixas">Contas fixas</a><a class="btn sm" href="#cartoes">Cartões</a>`)}
   </div></div>`;
 }
-const OV_DEF=["saldo","cart","mor","dist","hero","res","inv","meta","emp","rec","evo","div"];
+const OV_DEF=["saldo","pagar","cart","mor","dist","hero","res","inv","meta","emp","rec","evo","div"];
 const OV_NOME={hero:"Gastos do dia a dia",saldo:"Saldo em contas",pagar:"Contas a pagar",dist:"Distribuição dos gastos",res:"Resultado do mês",inv:"Investimentos",rec:"Próximas recorrências",cart:"Cartões",meta:"Metas e reserva",emp:"Empréstimos",mor:"Moradia",evo:"Evolução",div:"Contas divididas"};
-const OV_W2={dist:2,cart:2,evo:3,div:3,saldo:3};
-function ovOrder(){const o=(S.ovOrder||[]).filter(k=>OV_DEF.indexOf(k)>=0);OV_DEF.forEach(k=>{if(o.indexOf(k)<0)o.push(k)});return o}
+const OV_W2={dist:2,cart:2,evo:3,div:3,saldo:3,pagar:3};
+function ovOrder(){const o=(S.ovOrder||[]).filter(k=>OV_DEF.indexOf(k)>=0);if(o.length&&o.indexOf("pagar")<0){const i=o.indexOf("saldo");o.splice(i<0?0:i+1,0,"pagar")}OV_DEF.forEach(k=>{if(o.indexOf(k)<0)o.push(k)});return o}
 function saudacao(){const now=new Date();const hr=now.getHours();let nome=String(S.nome||"").trim().split(/\s+/)[0];if(/^voc[eê]$/i.test(nome))nome="";
   const sau=(hr<5?"Boa noite":hr<12?"Bom dia":hr<18?"Boa tarde":"Boa noite")+(nome?", "+esc(nome):"");
   let dt=now.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});dt=dt.charAt(0).toUpperCase()+dt.slice(1);
@@ -3063,10 +3070,12 @@ function heroSlides(X,h0){
   if(X===CUR&&S.contas.length){const f=fimDoMes();out.push(f.min.v<0?{ic:"alert",t:`Atenção: o saldo das contas pode ficar <b>negativo em ${pad(f.min.dt.getDate())}/${pad(f.min.dt.getMonth()+1)}</b>.`}:{ic:"wallet",t:`Saldo previsto nas contas no fim do mês: <b>${brl(f.fim)}</b>.`})}
   return out;
 }
-function cDist(d){
+function cDist(d0){
+  if(UI.distBase!==UI.mk){UI.distBase=UI.mk;UI.distX=null}
+  const DX=UI.distX||UI.mk;const d=DX===UI.mk?d0:monthData(DX);
   const type=UI.distType,items=type==="despesa"?d.desp:d.rec,tot=type==="despesa"?d.D:d.R;
-  const g=byCat(items,type);const pv=byCat(type==="despesa"?monthData(addM(UI.mk,-1)).desp:monthData(addM(UI.mk,-1)).rec,type);
-  let h=`<section class="card" style="grid-area:dist"><div class="ch"><div><h2><a class="hl" href="#categorias">Distribuição de ${type==="despesa"?"gastos":"receitas"}</a></h2><div class="sub">${type==="despesa"?"Tudo o que saiu no mês, por categoria":"De onde veio o dinheiro do mês"}</div></div><div class="seg" role="group"><button data-act="disttype" data-v="despesa" class="${type==="despesa"?"on":""}">Gastos</button><button data-act="disttype" data-v="receita" class="${type==="receita"?"on":""}">Receitas</button></div></div>`;
+  const g=byCat(items,type);const pv=byCat(type==="despesa"?monthData(addM(DX,-1)).desp:monthData(addM(DX,-1)).rec,type);
+  let h=`<section class="card" style="grid-area:dist"><div class="ch"><div><h2><a class="hl" href="#categorias">Distribuição de ${type==="despesa"?"gastos":"receitas"}</a></h2><div class="sub">${type==="despesa"?"Tudo o que saiu no mês, por categoria. Compras no cartão contam no mês em que a fatura vence.":"De onde veio o dinheiro do mês"}</div></div><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><div class="row dmes" style="gap:4px;align-items:center"><button class="iconbtn sm" data-act="distmes" data-d="-1" aria-label="Mês anterior">${ic("left")}</button><b class="dmesl">${mesL(DX)}</b><button class="iconbtn sm" data-act="distmes" data-d="1" aria-label="Próximo mês">${ic("right")}</button></div><div class="seg" role="group"><button data-act="disttype" data-v="despesa" class="${type==="despesa"?"on":""}">Gastos</button><button data-act="disttype" data-v="receita" class="${type==="receita"?"on":""}">Receitas</button></div></div></div>`;
   if(!g.length)return h+`<div class="empty">${type==="despesa"?"Nenhum gasto neste mês.":"Nenhuma receita neste mês. Cadastre seu salário em Contas fixas e assinaturas."}</div></section>`;
   const r=40,C=2*Math.PI*r,gap=g.length>1?1.2:0;let off=0;
   const segs=g.map(x=>{const f=x.total/(tot||1);const len=Math.max(0,f*C-gap);const s=`<circle cx="50" cy="50" r="${r}" fill="none" style="stroke:${x.color}" stroke-width="13" stroke-dasharray="${len.toFixed(2)} ${(C-len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"${tipAttr(`<b>${esc(x.name)}</b><br>${brl(x.total)} · ${pct(f)}`)}/>`;off+=f*C;return s}).join("");
@@ -3252,6 +3261,7 @@ const GUIA_APP={
     ["Estorno ou reembolso","Dentro de uma despesa. Registra o dinheiro que voltou e abate da compra (e da fatura, se foi no cartão). Não vira receita.","lancamentos"],
     ["Lixeira","O que você apaga fica 30 dias na lixeira, ao lado de Comparar meses. Dá para restaurar.","lancamentos"]]},
   cartoes:{s:"Mostra a fatura de cada cartão, as compras dela e as próximas faturas.",q:"Para conferir a fatura antes de pagar e ver quanto já está comprometido nos próximos meses.",f:[
+    ["Pagar a fatura","Quando a fatura fecha, aparece no topo de Cartões e faturas (e em Contas a pagar, no Início) com o botão Paguei. Você escolhe de qual conta saiu o dinheiro e o valor sai do saldo dela. Dá para marcar como paga sem mexer no saldo e desmarcar depois.","cartoes"],
     ["Reajustar fatura","Digite o valor que o app do banco mostra. O app lança a diferença para você pôr na categoria certa.","cartoes"],
     ["Compras parceladas","Mostra as parcelas que faltam. “Nova compra parcelada” lança todas as parcelas de uma vez.","cartoes"],
     ["Fatura aberta","Cartões abre na fatura que está aberta (pode ser a do mês que vem), sem mudar o mês das outras telas.","cartoes"]]},
@@ -4622,14 +4632,23 @@ const tIn=(id,bind,v,extra)=>`<input class="in" id="${id}" data-bind="${bind}" v
 const dIn=(id,bind,v)=>`<input class="in day" id="${id}" inputmode="numeric" data-bind="${bind}" data-type="day" value="${v}">`;
 const pIn=(id,bind,v)=>`<input class="in pctin" id="${id}" inputmode="decimal" data-bind="${bind}" data-type="num" value="${numIn(v)}">`;
 
+/* faturas que já fecharam e ainda não foram pagas (todos os cartões) */
+function fatFechadas(){const out=[];S.cartoes.forEach(k=>{for(let o=-2;o<=1;o++){const X=addM(CUR,o);const v=monthData(X).fat[k.id]||0;if(v<=0||isPaidX(X,"fat-"+k.id))continue;if(closingDate(k,X)>TODAY)continue;const p=pk(X);out.push({k,X,v,dt:new Date(p.y,p.m,Math.min(+k.due||1,dimK(X)))})}});return out.sort((a,b)=>a.dt-b.dt)}
+function cFatPagar(){const L=fatFechadas();if(!L.length)return"";
+  return `<section class="card fatpg"><div class="ch"><div><h2>Faturas fechadas para pagar</h2><div class="sub">Toque em Paguei e escolha de qual conta saiu o dinheiro. O valor sai do saldo dessa conta.</div></div></div>${L.map(x=>{const dd=Math.round((x.dt-TODAY)/864e5);return `<div class="fprow"><span class="kmini" style="background:${esc(x.k.color||"#334155")}"><i></i></span><span class="n"><b>Fatura ${esc(x.k.bank+" "+x.k.name)}</b><small${dd<0?` class="bad"`:""}>${mesL(x.X)} · ${dd<0?atrasoTxt(dd):dd===0?"vence hoje":dd===1?"vence amanhã":"vence dia "+pad(x.dt.getDate())+"/"+pad(x.dt.getMonth()+1)}</small></span><b class="num">${brl(x.v)}</b><button class="btn sm primary" data-act="fatpay" data-id="${x.k.id}" data-x="${x.X}">${ic("check")}Paguei</button></div>`}).join("")}</section>`}
+function fatPagaBtn(k,X,v){if(!(v>0))return"";const id="fat-"+k.id;
+  if(isPaidX(X,id)){const m=((S.paidAt||{})[X]||{})[id]||{};const c=S.contas.find(x=>x.id===m.conta);return `<span class="sub">${ic("check")}Paga${c?" · saiu de "+esc(c.name):""}</span><button class="btn sm ghost" data-act="fatunpay" data-id="${k.id}" data-x="${X}">Desmarcar</button>`}
+  if(closingDate(k,X)>TODAY)return"";
+  return `<button class="btn sm primary" data-act="fatpay" data-id="${k.id}" data-x="${X}">${ic("check")}Paguei</button>`}
 function vCartoes(){
   const d=monthData(UI.mk);let h="";
   if(S.cartoes.length){
     if(!UI.cardSel||!cardById(UI.cardSel))UI.cardSel=S.cartoes[0].id;
     const k=cardById(UI.cardSel),items=d.card[k.id].slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))),ft=d.fat[k.id];
     const g=byCat(items,"despesa");const cl=closingDate(k,UI.mk);
+    h+=cFatPagar();
     h+=`<div class="card"><div class="ch"><div class="tabs">${S.cartoes.map(c=>`<button class="${c.id===k.id?"on":""}" data-act="cardsel" data-id="${c.id}"><i style="background:${esc(c.color)}"></i>${esc(c.bank+" "+c.name)}</button>`).join("")}</div></div>
-    <div class="split split-a"><div style="display:flex;flex-direction:column;gap:16px"><div class="ch"><div class="row" style="gap:8px;align-items:center"><span class="sub">Fecha ${pad(cl.getDate())}/${pad(cl.getMonth()+1)} · vence ${pad(Math.min(+k.due||1,dimK(UI.mk)))}/${pad(pk(UI.mk).m+1)}</span></div><button class="btn sm" data-act="fatadj" data-id="${k.id}" data-k="${UI.mk}">${ic("edit")}Reajustar fatura</button></div>
+    <div class="split split-a"><div style="display:flex;flex-direction:column;gap:16px"><div class="ch"><div class="row" style="gap:8px;align-items:center"><span class="sub">Fecha ${pad(cl.getDate())}/${pad(cl.getMonth()+1)} · vence ${pad(Math.min(+k.due||1,dimK(UI.mk)))}/${pad(pk(UI.mk).m+1)}</span></div><div class="row" style="gap:8px">${fatPagaBtn(k,UI.mk,ft)}<button class="btn sm" data-act="fatadj" data-id="${k.id}" data-k="${UI.mk}">${ic("edit")}Reajustar fatura</button></div></div>
     ${carousel(S.cartoes.findIndex(c=>c.id===k.id),UI.mk,"tab")}
     <div class="cap">Próximas faturas</div>${nxtTiles(k,UI.mk)}</div>
     <div style="display:flex;flex-direction:column;gap:16px;min-width:0"><div class="ch"><div><h2>No que foi gasto</h2><div class="sub">Por categoria e subcategoria</div></div></div>${breakdown(g,ft,{open:false,empty:"Nada nesta fatura."})}</div></div></div>`;
@@ -5290,7 +5309,7 @@ function modal(){
     <div class="acts"><button class="btn" data-act="saladj" data-id="${c.id}">${ic("edit")}Reajustar saldo</button><button class="btn" data-act="transf">${ic("repeat")}Transferir</button><button class="btn primary" data-act="close">Fechar</button></div></div></div>`}
   if(m.type==="pagarde"){const it=payItems(monthData(m.X)).find(i=>i.id===m.id)||{name:"",value:0};const t=m.t;
     return `<div class="modal-bg" data-act="close"><form class="modal" id="pgform" role="dialog" aria-modal="true" aria-labelledby="mt"><h3 id="mt">De qual conta saiu?</h3><p class="sub" style="margin:0"><b>${esc(it.name)}</b> · ${brl(it.value)}</p>
-    <div class="pgopts">${S.contas.map(c=>`<label class="pgopt${t.conta===c.id?" on":""}"><input type="radio" name="pgc" value="${c.id}"${t.conta===c.id?" checked":""}><span class="dot" style="background:${esc(c.cor||"#94a3b8")}"></span><span class="n"><b>${esc(c.name)}</b><small>${ehCarteira(c)?"Dinheiro":"Débito / Pix"} · saldo ${brl(contaSaldo(c))}</small></span></label>`).join("")}<label class="pgopt${t.conta===""?" on":""}"><input type="radio" name="pgc" value=""${t.conta===""?" checked":""}><span class="dot" style="background:var(--line)"></span><span class="n"><b>Só marcar como paga</b><small>não mexe no saldo de nenhuma conta (ex.: já paguei por fora ou já estava descontado)</small></span></label></div>
+    <div class="pgopts">${S.contas.map(c=>`<label class="pgopt${t.conta===c.id?" on":""}"><input type="radio" name="pgc" value="${c.id}"${t.conta===c.id?" checked":""}><span class="dot" style="background:${esc(c.cor||"#94a3b8")}"></span><span class="n"><b>${esc(c.name)}</b><small>${ehCarteira(c)?"Dinheiro":"Débito / Pix"} · saldo ${brl(contaSaldo(c))}</small></span></label>`).join("")}<label class="pgopt${t.conta===""?" on":""}"><input type="radio" name="pgc" value=""${t.conta===""?" checked":""}><span class="dot" style="background:var(--line)"></span><span class="n"><b>Mostrar como paga, sem descontar do saldo</b><small>fica marcada como paga, mas não tira dinheiro de nenhuma conta (ex.: já paguei por fora ou já estava descontado)</small></span></label></div>
     <label class="tog"><input type="checkbox" id="pg-lem"${t.lembrar?" checked":""}>Usar sempre esta conta para ${esc(it.name)}</label>
     <div class="acts"><button type="button" class="btn" data-act="close">Cancelar</button><button type="submit" class="btn primary">${ic("check")}Marcar como paga</button></div></form></div>`}
   if(m.type==="antec"){const L=S.emprestimos.find(x=>x.id===m.id);const f=loanInfo(L);const t=m.t;const sel=t.ks||[];const E=antEst(L,sel,t.date);const soma=E.soma;
@@ -5403,6 +5422,7 @@ root.addEventListener("click",e=>{
     case"onbdone":S.onboardDone=true;commit(200);break;
     case"heroslide":UI.heroSlide+=(+el.dataset.d);render();break;
     case"disttype":UI.distType=el.dataset.v;render();break;
+    case"distmes":UI.distX=addM(UI.distX||UI.mk,+el.dataset.d);if(UI.distX===UI.mk)UI.distX=null;render();break;
     case"goalnav":UI.goalIdx+=(+el.dataset.d);render();break;
     case"flown":UI.flowN=+el.dataset.v;render();break;
     case"metag":UI.modal={type:"metag",t:{value:+S.metaGasto||0}};render();setTimeout(()=>{const x=document.getElementById("mg-v");if(x)x.focus()},0);break;
@@ -5433,6 +5453,8 @@ root.addEventListener("click",e=>{
     case"guiarsv":{const n=+el.dataset.n;both(st=>{const g=st.inv.metas.find(x=>x.auto)||st.inv.metas.find(x=>/reserva/i.test(x.name));if(g){g.auto=true;g.meses=n}});commit(300);toast("Meta de reserva ajustada para "+n+" meses");break}
     case"avisos":{const on=el.dataset.v==="1";const done=()=>{S.cfg=S.cfg||{};S.cfg.avisos=on&&Notification.permission==="granted";if(UI.draft){UI.draft.cfg=UI.draft.cfg||{};UI.draft.cfg.avisos=S.cfg.avisos}scheduleSave(200);render();if(on&&!S.cfg.avisos)toast("O navegador não deixou mostrar notificações. Libere nas configurações do Chrome.")};if(on&&"Notification" in window&&Notification.permission!=="granted")Notification.requestPermission().then(done);else done();break}
     case"newcart":{if(UI.draft&&UI.dirty){toast("Salve as alterações das contas primeiro.");break}criarCarteira();UI.draft=null;commit(300);break}
+    case"fatpay":{const id="fat-"+el.dataset.id,X=el.dataset.x;if(!S.contas.length){setPaid(X,id,true,"");commit(300);toast("Fatura marcada como paga");break}const c=contaPadrao(id);UI.modal={type:"pagarde",X,id,t:{conta:c||UI.lastConta||S.contas[0].id,lembrar:true}};render();break}
+    case"fatunpay":{setPaid(el.dataset.x,"fat-"+el.dataset.id,false);commit(300);toast("Fatura desmarcada. O valor voltou para o saldo da conta.");break}
     case"paycur":{const id=el.dataset.id;marcarPago(CUR,id,(S.paid[CUR]||[]).indexOf(id)<0);break}
     case"extrato":UI.modal={type:"extrato",id:el.dataset.id};UI.xm=UI.xm||"mes";render();break;
     case"xm":UI.xm=el.dataset.v;render();break;
