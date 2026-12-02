@@ -1949,12 +1949,40 @@ small.k2{display:block;font-size:12px;color:var(--muted);margin-top:2px}
  .big2{font-size:26px}
  .qbar.tab .btn{padding:0 12px}
 }
+.errbox{white-space:pre-wrap;word-break:break-word;font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-radius:var(--ri,10px);padding:12px 14px;margin:12px 0;text-align:left;max-height:40vh;overflow:auto} .socorro .lockbox{width:min(540px,92vw);max-width:none;gap:10px} .socorro h2{text-wrap:balance} .card.falha .qacts{display:flex;gap:8px;flex-wrap:wrap}
 </style>
 </head>
 <body>
 <div id="root"></div>
 <div class="tip" id="tip" role="tooltip"></div>
 <script id="state" type="application/json">null</script>
+<script id="socorro">
+/* Rede de segurança: se o app der erro e a tela ficar vazia, mostra o erro e um jeito de voltar. Fica fora do app para funcionar mesmo se ele não carregar. */
+(function(){"use strict";var E=[];window.__mfErros=E;
+function fmt(e){var n="",m="",st="";try{if(e&&typeof e==="object"){n=e.name||"Erro";m=e.message||String(e);st=e.stack||""}else{n="Erro";m=String(e)}}catch(_){}
+  var fr=[];String(st).split("\n").forEach(function(l){if(fr.length>=3)return;var x=/(?:at\s+)?([^\s@(]*)[\s@(]*[^\s()]*?:(\d+):(\d+)\)?\s*$/.exec(l.trim());if(x)fr.push((x[1]||"anônima")+" "+x[2]+":"+x[3])});
+  return{t:(n+": "+m).slice(0,300),onde:fr.join(" · ")}}
+window.__mfFmt=fmt;
+function add(e,extra){var f=fmt(e);if(extra&&!f.onde)f.onde=extra;E.push(f);if(E.length>8)E.shift();try{var a=JSON.parse(sessionStorage.getItem("mf-errs")||"[]");a.push({t:f.t,onde:f.onde,em:new Date().toISOString()});sessionStorage.setItem("mf-errs",JSON.stringify(a.slice(-8)))}catch(_){}return f}
+window.__mfErroAdd=add;
+window.addEventListener("error",function(ev){if(!ev||(!ev.error&&!ev.message))return;add(ev.error||ev.message,ev.lineno?(ev.lineno+":"+(ev.colno||0)):"")});
+window.addEventListener("unhandledrejection",function(ev){add(ev&&ev.reason)});
+function ver(){try{var s=document.getElementById("app").textContent;var a=/APP_VER="([^"]+)"/.exec(s),b=/APP_NOME="([^"]+)"/.exec(s);return(a?a[1]:"?")+(b?" · "+b[1]:"")}catch(_){return"?"}}
+function txt(f){return "Minhas Finanças "+ver()+"\n"+f.t+(f.onde?"\nOnde: "+f.onde:"")+"\nTela: "+(location.hash||"#")+"\nNavegador: "+navigator.userAgent}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+/* tela de socorro (tela inteira) */
+function socorro(f){var r=document.getElementById("root");if(!r)return;f=f||E[E.length-1]||{t:"O app não terminou de abrir.",onde:""};window.__mfUlt=f;
+  r.innerHTML='<div class="lockscr socorro"><div class="lockbox" role="alert"><h2>O app não conseguiu abrir esta tela</h2><p class="sub">Seus dados continuam guardados, no aparelho e no Google Drive. Nada foi apagado.</p><p class="sub">Mande uma foto desta mensagem para o Claude corrigir.</p><pre class="errbox">'+esc(f.t)+(f.onde?"\nOnde: "+esc(f.onde):"")+"\nVersão: "+esc(ver())+'</pre><button type="button" class="btn primary" data-socorro="inicio">Abrir o Início</button><button type="button" class="btn" data-socorro="copiar">Copiar detalhes</button><button type="button" class="btn ghost sm" data-socorro="recarregar">Recarregar</button></div></div>'}
+window.__mfSocorro=socorro;window.__mfErroTxt=txt;
+document.addEventListener("click",function(ev){var b=ev.target&&ev.target.closest&&ev.target.closest("[data-socorro]");if(!b)return;var a=b.getAttribute("data-socorro");
+  if(a==="copiar"){var t=txt(window.__mfUlt||E[E.length-1]||{t:"",onde:""});try{navigator.clipboard.writeText(t).then(function(){b.textContent="Copiado ✓"},function(){window.prompt("Copie o texto:",t)})}catch(_){window.prompt("Copie o texto:",t)}return}
+  if(a==="inicio"){try{sessionStorage.setItem("mf-view","visao");sessionStorage.removeItem("mf-ask")}catch(_){}if(window.__mfInicio){try{window.__mfInicio();return}catch(_){}}try{history.replaceState(null,"",location.pathname+location.search+"#visao")}catch(_){}location.reload();return}
+  if(a==="recarregar")location.reload()});
+/* se a tela continuar vazia depois de abrir e houve erro, mostra o socorro */
+function checa(){var r=document.getElementById("root");if(r&&!r.firstElementChild&&E.length)socorro()}
+window.addEventListener("load",function(){setTimeout(checa,1500);setTimeout(checa,5000)});
+})();
+</script>
 <script id="app">
 (function(){
 "use strict";
@@ -2227,7 +2255,7 @@ function m3(b,l,r,ln){if(_eq(l,r))return l;if(_eq(b,l))return r;if(_eq(b,r))retu
     return ln?l:r}
   if(_isO(l)&&_isO(r)){const o={};const bb=_isO(b)?b:{};new Set(Object.keys(l).concat(Object.keys(r))).forEach(k=>{const v=m3(bb[k],l[k],r[k],ln);if(v!==undefined)o[k]=v});return o}
   return ln?l:r}
-const APP_VER="2026.12.01-5";const APP_NOME="Dominoes";const APP_DATA="2026-12-01";let NOVA_VER=false,VER_CHK=0;
+const APP_VER="2026.12.01-6";const APP_NOME="Dominoes";const APP_DATA="2026-12-01";let NOVA_VER=false,VER_CHK=0;
 async function checaVersao(){if(!/^https?:$/.test(location.protocol)||Date.now()-VER_CHK<20*60e3||NOVA_VER)return;VER_CHK=Date.now();try{const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"});const tx=await r.text();const m=/const APP_VER="([^"]+)"/.exec(tx);if(m&&m[1]!==APP_VER){NOVA_VER=true;if(typeof render==="function"&&!UI.modal)render()}}catch(_){}}
 function gdNeedsReauth(){return GD_ENABLED&&gdCfg().on&&!!gClientId()&&!gdTok()&&navigator.onLine&&!UI.demo}
 async function gdTryReauth(){if(UI.dirty||UI.modal||document.visibilityState!=="visible")return false;let last=0;try{last=+sessionStorage.getItem("mf-gtry")||0}catch(_){}if(Date.now()-last<10*60e3)return false;try{sessionStorage.setItem("mf-gtry",String(Date.now()))}catch(_){}
@@ -2694,7 +2722,17 @@ function applyTheme(){const r=document.documentElement;if(THEME==="auto"){if(LOC
   /* barra do navegador/iPhone na mesma cor do fundo do app, também quando o tema do app é diferente do tema do aparelho */
   document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{const esc0=(m.media||"").includes("dark");m.setAttribute("content",THEME==="dark"?"#0d1712":THEME==="light"?"#f2f1eb":(esc0?"#0d1712":"#f2f1eb"))})}
 applyTheme();
-function render(){PRIV=!!UI.priv;try{render0()}finally{PRIV=false}try{a11y()}catch(_){}}
+function render(){PRIV=!!UI.priv;try{render0()}catch(e){renderFalhou(e)}finally{PRIV=false}try{a11y()}catch(_){}}
+/* rede de segurança: um erro numa tela não pode deixar o app em branco */
+function erroReg(e,onde){let f;try{f=window.__mfErroAdd?window.__mfErroAdd(e):{t:String(e&&e.message||e),onde:""}}catch(_){f={t:String(e),onde:""}}try{console.error("[Minhas Finanças] erro em "+onde,e)}catch(_){}return f}
+let FALHAS=0;
+function renderFalhou(e){const f=erroReg(e,"render");
+  /* se foi uma janela (modal) que quebrou, fecha a janela e mostra a tela de antes */
+  if(UI.modal&&FALHAS<2){FALHAS++;const tp=UI.modal.type||"";UI.modal=null;try{render0();FALHAS=0;toast("Não consegui abrir essa janela"+(tp?" ("+tp+")":"")+". Erro: "+f.t.slice(0,120));return}catch(e2){erroReg(e2,"render")}}
+  FALHAS=0;if(window.__mfSocorro)window.__mfSocorro(window.__mfErros[window.__mfErros.length-1]||f)}
+window.__mfInicio=()=>{UI.modal=null;UI.ask=null;try{history.replaceState(null,"",location.pathname+location.search+"#visao")}catch(_){}enterView("visao");render();window.scrollTo(0,0)};
+function vSeguro(v,fn){try{if(typeof fn!=="function")throw new Error("Tela desconhecida: "+v);return fn()}catch(e){const f=erroReg(e,"tela "+v);
+  return `<section class="card falha" role="alert"><div class="ch"><div><h2>Esta tela não abriu</h2><div class="sub">Deu um erro ao montar esta tela. Seus dados continuam guardados e o resto do app funciona. Mande uma foto desta mensagem para o Claude corrigir.</div></div></div><pre class="errbox">${esc(f.t)}${f.onde?"\nOnde: "+esc(f.onde):""}\nVersão: ${esc(APP_VER+" · "+APP_NOME)}</pre><div class="qacts"><button type="button" class="btn sm primary" data-act="go" data-v="visao">Ir para o Início</button><button type="button" class="btn sm" data-socorro="copiar">Copiar detalhes</button></div></section>`}}
 /* acessibilidade (checklist da Vercel): todo botão e campo com nome, itens clicáveis alcançáveis pelo teclado */
 const A11Y_ACT={share:"Compartilhar",newrow:"Adicionar",close:"Fechar",alerts:"Avisos",priv:"Esconder ou mostrar valores",menu:"Menu",prev:"Mês anterior",next:"Próximo mês",avdel:"Apagar este aviso",dwclose:"Fechar",newtx:"Novo lançamento"};
 function a11y(){
@@ -2720,7 +2758,7 @@ function render0(){
   h+=`<main class="main">${UI.demo?`<div class="demobar">${ic("eye")}<span><b>Modo demonstração.</b> Você está vendo dados fictícios; nada do que mudar aqui é salvo. Seus dados continuam guardados.</span><button class="btn sm" data-act="demooff">Voltar aos meus dados</button></div>`:""}${topbar()}<div class="mobile-status" data-status>${statusHTML()}</div>`;
   if(NOVA_VER)h+=`<div class="note good gdban">${ic("up")}<span class="t"><b>Nova versão disponível.</b> Toque em atualizar para carregar as novidades. Seus dados continuam como estão.</span><button class="btn sm primary" data-act="atualizar">Atualizar</button></div>`;
   if(GD_ENABLED&&gdCfg().on&&!UI.demo&&(GD.state==="needlogin"||GD.state==="error"))h+=`<div class="note warn gdban">${ic("alert")}<span class="t"><b>${GD.state==="needlogin"?"Sincronização pausada.":"Não consegui sincronizar agora."}</b> ${GD.state==="needlogin"?"O acesso ao Google expirou, então este aparelho não está recebendo nem enviando mudanças.":"Vou tentar de novo sozinho em instantes."}</span>${GD.state==="needlogin"?`<button class="btn sm primary" data-act="gdlogin">Entrar de novo</button>`:`<button class="btn sm" data-act="gdsync">Tentar agora</button>`}</div>`;
-  h+=({assistente:vAssist,simulador:vSim,salario:vSal,planejar:vPlan,visao:vVisao,lancamentos:vLanc,orcamento:vOrc,fixas:vFixas,cartoes:vCartoes,contas:vContas,patrimonio:vPat,metas:vMetas,emprestimos:vEmp,guia:vGuia,investimentos:vInvest,categorias:vCats,ajustes:vAjustes,viagens:vViagens,desejos:vDesejos}[UI.view])();
+  h+=vSeguro(UI.view,({assistente:vAssist,simulador:vSim,salario:vSal,planejar:vPlan,visao:vVisao,lancamentos:vLanc,orcamento:vOrc,fixas:vFixas,cartoes:vCartoes,contas:vContas,patrimonio:vPat,metas:vMetas,emprestimos:vEmp,guia:vGuia,investimentos:vInvest,categorias:vCats,ajustes:vAjustes,viagens:vViagens,desejos:vDesejos}[UI.view]));
   h+=`<nav class="tabbar" aria-label="Navegação">${[["visao","grid","Início"],["lancamentos","list","Lançamentos"]].map(n=>`<a href="#${n[0]}" class="${UI.view===n[0]?"on":""}">${ic(n[1])}<span>${n[2]}</span></a>`).join("")}<button class="tbnew" data-act="newtx" aria-label="Novo lançamento">${ic("plus")}</button>${[["cartoes","card","Cartões"]].map(n=>`<a href="#${n[0]}" class="${UI.view===n[0]?"on":""}">${ic(n[1])}<span>${n[2]}</span></a>`).join("")}<button data-act="menu" class="${["visao","lancamentos","cartoes"].indexOf(UI.view)<0?"on":""}">${ic("grid")}<span>Mais</span></button></nav>`;
   h+=`<div class="savebar" id="savebar"${UI.dirty?"":" hidden"}><span class="t">Você tem alterações não salvas</span><button class="btn ghost" data-act="discard">Descartar</button><button class="btn primary" data-act="save">${ic("check")}Salvar</button></div>`;
   h+=`</main></div>`;
