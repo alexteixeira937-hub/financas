@@ -760,6 +760,11 @@ body{font-size:14px}
 .slot em{font-size:11px;color:var(--muted);font-style:normal}
 .slot b{font-size:16px}
 .tkbad{display:block;font-size:11px;color:var(--bad);margin-bottom:4px}
+.drawer~.modal-bg{z-index:70}
+.atorig{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--ri)}
+.atorig>div{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 200px}
+.atorig b{font-size:14px}
+.atorig small{font-size:12px;color:var(--muted)}
 .pgopts{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--ri);overflow:hidden}
 .pgopt{display:flex;align-items:center;gap:12px;padding:12px;border-bottom:1px solid var(--line);cursor:pointer}
 .pgopt:last-child{border-bottom:0}
@@ -2375,7 +2380,7 @@ function m3(b,l,r,ln){if(_eq(l,r))return l;if(_eq(b,l))return r;if(_eq(b,r))retu
     return ln?l:r}
   if(_isO(l)&&_isO(r)){const o={};const bb=_isO(b)?b:{};new Set(Object.keys(l).concat(Object.keys(r))).forEach(k=>{const v=m3(bb[k],l[k],r[k],ln);if(v!==undefined)o[k]=v});return o}
   return ln?l:r}
-const APP_VER="2026.12.08-1";const APP_NOME="Homemade Dynamite";const APP_DATA="2026-12-08";let NOVA_VER=false,VER_CHK=0;
+const APP_VER="2026.12.08-2";const APP_NOME="Homemade Dynamite";const APP_DATA="2026-12-08";let NOVA_VER=false,VER_CHK=0;
 async function checaVersao(){if(!/^https?:$/.test(location.protocol)||Date.now()-VER_CHK<20*60e3||NOVA_VER)return;VER_CHK=Date.now();try{const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"});const tx=await r.text();const m=/const APP_VER="([^"]+)"/.exec(tx);if(m&&m[1]!==APP_VER){NOVA_VER=true;if(typeof render==="function"&&!UI.modal)render()}}catch(_){}}
 function gdNeedsReauth(){return GD_ENABLED&&gdCfg().on&&!!gClientId()&&!gdTok()&&navigator.onLine&&!UI.demo}
 async function gdTryReauth(){if(UI.dirty||UI.modal||document.visibilityState!=="visible")return false;let last=0;try{last=+sessionStorage.getItem("mf-gtry")||0}catch(_){}if(Date.now()-last<10*60e3)return false;try{sessionStorage.setItem("mf-gtry",String(Date.now()))}catch(_){}
@@ -3155,6 +3160,12 @@ function apContaLida(t){const r=document.querySelector('input[name="pgc"]:checke
 const AP_NAO=["Não saiu de nenhuma conta","só registra no investimento, sem mexer no saldo (ex.: o dinheiro já estava investido)"];
 function apSub(a){return "O valor sai do saldo da conta escolhida na data do aporte e entra no investimento."+(a&&!a.ticker&&+a.cdi>0?" Se a data for antes de hoje, o rendimento pelo CDI desde esse dia entra junto.":"")}
 function apToast(rec){const tr=(S.transf||[]).find(x=>x.id===rec.id)||rec;const rd=+tr.rend||0;return `${brl(rec.valor)} saíram de ${trLado(rec.de)} para ${trLado(rec.para)}`+(rd>0?` (+ ${brl(rd)} de rendimento desde ${fmtDY(rec.date)})`:"")}
+/* investimento criado já com "Total aplicado": quanto ainda não tem a conta de onde saiu */
+function atSemOrigem(a,s){s=s||S;if(!a||a.semOrigem)return 0;let lig=0;(s.transf||[]).forEach(t=>{if(t.para==="a:"+a.id)lig+=+t.valor||0});(s.inv.movs||[]).forEach(m=>{if(m.ativo===a.id&&m.tipo==="aporte"&&!m.transf&&(m.semCaixa||m.semConta))lig+=+m.value||0});return Math.max(0,round2((+a.aplicado||0)-lig))}
+function atOrigem(a){const o=S.inv.ativos.find(x=>x.id===a.id);if(!o)return +a.aplicado>0&&S.contas.length?`<div class="atorig"><div><b>De onde veio o dinheiro</b><small>Ao salvar, o app pergunta de qual conta saiu o valor aplicado.</small></div></div>`:"";
+  const f=atSemOrigem(o);const lig=round2(Math.max(0,(+o.aplicado||0)-f));
+  if(f>0.009&&S.contas.length)return `<div class="atorig"><div><b>De onde veio o dinheiro</b><small>${brl(f)} aplicados ainda sem a conta de onde saíram${lig>0.009?` (${brl(lig)} já ligados)`:""}.</small></div><button class="btn sm" data-act="atconta" data-id="${o.id}">De qual conta saiu?</button></div>`;
+  return lig>0.009?`<div class="atorig"><div><b>De onde veio o dinheiro</b><small>${o.semOrigem?"Marcado como dinheiro que já estava investido.":"Tudo ligado às contas de onde saiu. Veja em Movimentações recentes."}</small></div></div>`:""}
 function apSemConta(s,a,v,date,dq,extra){const rd=rendDesde(a,v,date);a.aplicado=round2((+a.aplicado||0)+v);a.atual=round2((+a.atual||0)+v+rd);if(a.ticker&&dq>0)a.qtd=round6((+a.qtd||0)+dq);const mv=Object.assign({id:uid("m"),ativo:a.id,tipo:"aporte",value:v,date,semCaixa:true},extra||{});if(rd>0)mv.rendIni=rd;s.inv.movs.push(mv);return rd}
 function saveTransf(rec,old){both(s=>{s.transf=s.transf||[];if(old){const o=s.transf.find(x=>x.id===old.id);if(o)applyTransf(s,o,-1);s.transf=s.transf.filter(x=>x.id!==old.id)}if(rec){const r=clone(rec);applyTransf(s,r,1);s.transf.push(r)}try{snapHist(s)}catch(e){}});if(UI.draft&&!UI.dirty)UI.draft=null}
 function subIcon(s){const n=String(s||"").toLowerCase();if(!n)return"";if(/restaur|lanche|delivery|ifood|almo[çc]o|jantar|comida/.test(n))return"fork";if(/padaria|caf[ée]|cafeteria/.test(n))return"coffee";if(/mercad|feira|supermerc|hortifr/.test(n))return"cart";if(/combust|gasolina|posto|etanol/.test(n))return"fuel";if(/[ôo]nibus|metr[ôo]|transporte p[úu]b|passagem/.test(n))return"bus";if(/app de transp|uber|99|t[áa]xi/.test(n))return"car";if(/farm[áa]c|rem[ée]dio/.test(n))return"pill";if(/academ|esporte|pilates|muscula/.test(n))return"dumbbell";if(/tarifa|imposto|taxa|iof|anuidade/.test(n))return"receipt";if(/pet|ra[çc][ãa]o|veterin/.test(n))return"paw";if(/roupa|cal[çc]ado|vestu/.test(n))return"shirt";if(/stream|netflix|spotify|cinema|show/.test(n))return"play";if(/celular|telefone/.test(n))return"phone";if(/internet|wi-?fi/.test(n))return"wifi";if(/luz|energia/.test(n))return"bolt";if(/[áa]gua/.test(n))return"drop";if(/aluguel|condom|iptu/.test(n))return"home";return""}
@@ -3472,6 +3483,7 @@ const GUIA_APP={
     ["Carteira por classe","Cada classe mostra o total. Toque nela para abrir ou fechar; o app lembra neste aparelho.","investimentos"],
     ["Aporte e resgate","Registra dinheiro que entrou ou saiu de um investimento. No aporte, escolha de qual conta saiu: o valor sai do saldo dela na data do aporte e entra no investimento (vira uma transferência, que não conta como gasto).","investimentos"],
     ["Aporte com data antiga","Se o dinheiro saiu da conta dias atrás, coloque essa data no aporte: na renda fixa pelo CDI, o rendimento desde aquele dia entra junto. O histórico mostra a data, a conta e o rendimento.","investimentos"],
+    ["Investimento criado com valor aplicado","Se você criou o investimento já com o “Total aplicado”, abra o investimento na Carteira: em “De onde veio o dinheiro”, toque em “De qual conta saiu?”, escolha a conta e a data. Ao criar um investimento novo com valor, o app já pergunta.","investimentos"],
     ["Ligar aporte antigo a uma conta","Em Movimentações recentes, aportes registrados antes desta versão mostram “De qual conta saiu?”. Escolha a conta: o saldo dela é acertado e o investimento continua igual.","investimentos"],
     ["Sua carteira hoje","Valor total da carteira e quanto mudou hoje: bolsa (ações, FIIs, ETFs, cripto) e renda fixa pelo CDI. Cada ação mostra cotas × preço.","investimentos"],
     ["Taxas do dia","CDI, Selic, IPCA, poupança e dólar, consultados no Banco Central. O Assistente também responde (ex.: “quanto tá a Selic?”).","investimentos"],
@@ -3611,7 +3623,7 @@ function ativoForm(i,a,d){const v=d.inv;const liqs=["D+0","D+1","D+2","D+30","No
   ${a.ticker?"":dfl("Rende (% do CDI)",pIn("at-cdi-"+i,`inv.ativos.${i}.cdi`,a.cdi))}
   ${dfl("Garantia",`<label class="tog"><input type="checkbox" id="at-f-${i}" data-bind="inv.ativos.${i}.fgc" data-type="bool"${a.fgc?" checked":""}>Coberto pelo FGC</label>`)}</div>
   <datalist id="dl-inst">${Array.from(new Set(v.ativos.map(x=>x.inst).filter(Boolean))).map(x=>`<option value="${esc(x)}">`).join("")}</datalist>
-  <div class="sub">Ações, ETFs, FIIs e cripto com ticker e cotas têm o saldo calculado sozinho pela cotação. Para renda fixa, informe quanto rende do CDI e o saldo cresce sozinho todo dia útil (estimativa); se ficar diferente do banco, é só corrigir o saldo.</div>`}
+  <div class="sub">Ações, ETFs, FIIs e cripto com ticker e cotas têm o saldo calculado sozinho pela cotação. Para renda fixa, informe quanto rende do CDI e o saldo cresce sozinho todo dia útil (estimativa); se ficar diferente do banco, é só corrigir o saldo.</div>${atOrigem(a)}`}
 function pascoa(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
 const FER_MEMO={};function feriados(y){if(FER_MEMO[y])return FER_MEMO[y];const e=pascoa(y);const add=n=>{const x=new Date(e);x.setDate(x.getDate()+n);return isoD(x)};return FER_MEMO[y]=["01-01","04-21","05-01","09-07","10-12","11-02","11-15","11-20","12-25"].map(x=>y+"-"+x).concat([add(-48),add(-47),add(-2),add(60)])}
 function ehUtil(dt){const w=dt.getDay();return w!==0&&w!==6&&feriados(dt.getFullYear()).indexOf(isoD(dt))<0}
@@ -5807,6 +5819,12 @@ function modal(){
     <div class="fields">${fld("Valor",`<input class="in money" id="ga-val" data-m="value" inputmode="decimal" placeholder="0,00" value="${t.value?moneyIn(t.value):""}">`)}${fld("Data",`<input class="in" type="date" id="ga-date" data-m="date" value="${esc(t.date)}">`)}</div>
     ${t.tipo==="aporte"&&da?`<div class="field"><label id="apct-l">De qual conta saiu?</label></div>${apContas(t,AP_NAO)}<div class="sub">${apSub(da)}</div>`:t.tipo==="aporte"?`<label class="tog"><input type="checkbox" id="ga-cx" data-m="caixa"${t.caixa!==false?" checked":""}>Saiu da minha conta neste mês (conta como investido)</label>`:`<div class="sub">O rendimento aumenta o saldo sem contar como dinheiro novo.</div>`}
     <div class="acts"><button type="button" class="btn" data-act="close">Cancelar</button><button type="submit" class="btn primary">${ic("check")}Adicionar</button></div></form></div>`}
+  if(m.type==="atconta"){const a=S.inv.ativos.find(x=>x.id===m.id);if(!a)return"";const t=m.t;
+    return `<div class="modal-bg" data-act="close"><form class="modal" id="atcform" role="dialog" aria-modal="true" aria-labelledby="mt"><h3 id="mt">De qual conta saiu?</h3><p class="sub" style="margin:0"><b>${esc(a.name)}</b> · aplicado ${brl(+a.aplicado||0)}</p>
+    <div class="fields">${fld("Valor que saiu da conta",`<input class="in money" id="ac-val" data-m="value" inputmode="decimal" placeholder="0,00" value="${t.value?moneyIn(t.value):""}">`)}${fld("Data em que saiu",`<input class="in" type="date" id="ac-date" data-m="date" value="${esc(t.date)}">`)}</div>
+    ${apContas(t,["Não saiu de nenhuma conta","o dinheiro já estava investido; não mexe em saldo"])}
+    <div class="sub">O investimento continua igual, com o que já rendeu. O valor sai do saldo da conta na data escolhida. Se você acertou o saldo da conta pelo extrato depois dessa data, o app não desconta de novo.</div>
+    <div class="acts"><button type="button" class="btn" data-act="close">${m.novo?"Depois":"Cancelar"}</button><button type="submit" class="btn primary">${ic("check")}Salvar</button></div></form></div>`}
   if(m.type==="movconta"){const mv=S.inv.movs.find(x=>x.id===m.id);const a=mv&&S.inv.ativos.find(x=>x.id===mv.ativo);if(!mv||!a)return"";const t=m.t;
     return `<div class="modal-bg" data-act="close"><form class="modal" id="movcform" role="dialog" aria-modal="true" aria-labelledby="mt"><h3 id="mt">De qual conta saiu?</h3><p class="sub" style="margin:0">Aporte em <b>${esc(a.name)}</b> · ${brl(mv.value)} · ${fmtDY(mv.date)}</p>
     ${apContas(t,["Não saiu de nenhuma conta","deixa como está, sem mexer no saldo"])}
@@ -6101,6 +6119,7 @@ root.addEventListener("click",e=>{
     case"gtipo":readModal();UI.modal.t.tipo=el.dataset.v;render();break;
     case"mov":{const A=S.inv.ativos;UI.modal={type:"mov",t:{tipo:el.dataset.tipo||"aporte",ativo:A[0]?A[0].id:"",value:0,date:isoDate(CUR,TODAY.getDate()),caixa:true}};render();break}
     case"prov":{const A=S.inv.ativos;UI.modal={type:"prov",t:{ativo:A[0]?A[0].id:"",value:0,date:isoDate(CUR,TODAY.getDate()),tipo2:"Dividendos",reinv:false}};render();break}
+    case"atconta":{const a=S.inv.ativos.find(x=>x.id===el.dataset.id);if(!a)break;UI.modal={type:"atconta",id:a.id,t:{value:atSemOrigem(a),date:hojeISO(),conta:""}};render();break}
     case"movconta":{const mv=S.inv.movs.find(x=>x.id===el.dataset.id);if(!mv)break;UI.modal={type:"movconta",id:mv.id,t:{conta:""}};render();break}
     case"delmov":{const id=el.dataset.id;const mv0=S.inv.movs.find(x=>x.id===id);const tr0=mv0&&mv0.transf?(S.transf||[]).find(x=>x.id===mv0.transf):null;
       if(tr0){saveTransf(null,tr0);commit(600);toast(tr0.para[0]==="a"?`Aporte apagado: ${brl(tr0.valor)} voltaram para ${trLado(tr0.de)}`:"Resgate apagado");break}
@@ -6143,7 +6162,9 @@ root.addEventListener("click",e=>{
     case"subdel":{D().cats[UI.catTab][+el.dataset.i].subs.splice(+el.dataset.j,1);markDirty();render();break}
     case"dwsave":if(!(UI.draft&&UI.dirty)){UI.drawer=null;render();break}
     // falls through
-    case"save":{const d=UI.draft;const now=Date.now();["fixas","recFixas"].forEach(k=>d[k].forEach(f=>{const o=S[k].find(x=>x.id===f.id);const vd=f._vdesde;delete f._vdesde;if(!o||vd==="todos")return;if(Math.abs((+o.value||0)-(+f.value||0))<0.005)return;const from=vd||CUR;const ate=addM(from,-1);f.hist=(Array.isArray(o.hist)?o.hist:[]).filter(h=>h.ate<ate).concat([{ate,value:valRec(o,ate)}]);if(+f.reajMes)f.reajDesde=from}));d.fixas.concat(d.recFixas).forEach(f=>{const n=freqN(f);f.freq=n;if(n>1&&!f.inicio)f.inicio=CUR;if(n===1)delete f.inicio});(d.emprestimos||[]).forEach(L=>{const o=S.emprestimos.find(x=>x.id===L.id);if(L.crConta&&L.crData&&(!o||o.crConta!==L.crConta||o.crData!==L.crData||+o.valor!==+L.valor))L.crTs=now;});let mud=false;d.contas.forEach(c=>{const o=S.contas.find(x=>x.id===c.id);if(c._s0==null||!o||Math.abs((+c.saldo||0)-c._s0)>0.004){c.baseTs=now;mud=true}else{c.saldo=o.saldo;c.baseTs=o.baseTs}delete c._s0});if(mud||d.contas.length!==S.contas.length)d.contasAt=new Date(now).toISOString();d.exemplo=false;normalize(d);d.inv.ativos.forEach(a=>{if(a.ticker)a.ticker=String(a.ticker).toUpperCase().trim()});S=d;snapHist(S);UI.draft=null;UI.dirty=false;UI.drawer=null;commit(100);syncTickers();break}
+    case"save":{const d=UI.draft;const now=Date.now();["fixas","recFixas"].forEach(k=>d[k].forEach(f=>{const o=S[k].find(x=>x.id===f.id);const vd=f._vdesde;delete f._vdesde;if(!o||vd==="todos")return;if(Math.abs((+o.value||0)-(+f.value||0))<0.005)return;const from=vd||CUR;const ate=addM(from,-1);f.hist=(Array.isArray(o.hist)?o.hist:[]).filter(h=>h.ate<ate).concat([{ate,value:valRec(o,ate)}]);if(+f.reajMes)f.reajDesde=from}));d.fixas.concat(d.recFixas).forEach(f=>{const n=freqN(f);f.freq=n;if(n>1&&!f.inicio)f.inicio=CUR;if(n===1)delete f.inicio});(d.emprestimos||[]).forEach(L=>{const o=S.emprestimos.find(x=>x.id===L.id);if(L.crConta&&L.crData&&(!o||o.crConta!==L.crConta||o.crData!==L.crData||+o.valor!==+L.valor))L.crTs=now;});let mud=false;d.contas.forEach(c=>{const o=S.contas.find(x=>x.id===c.id);if(c._s0==null||!o||Math.abs((+c.saldo||0)-c._s0)>0.004){c.baseTs=now;mud=true}else{c.saldo=o.saldo;c.baseTs=o.baseTs}delete c._s0});if(mud||d.contas.length!==S.contas.length)d.contasAt=new Date(now).toISOString();d.exemplo=false;normalize(d);d.inv.ativos.forEach(a=>{if(a.ticker)a.ticker=String(a.ticker).toUpperCase().trim()});const atNovos=d.inv.ativos.filter(a=>+a.aplicado>0&&!S.inv.ativos.some(x=>x.id===a.id));S=d;snapHist(S);UI.draft=null;UI.dirty=false;UI.drawer=null;
+      if(atNovos.length===1&&S.contas.length&&!S.exemplo){const a=atNovos[0];UI.modal={type:"atconta",id:a.id,novo:true,t:{value:round2(+a.aplicado),date:hojeISO(),conta:""}}}
+      commit(100);syncTickers();break}
     case"discard":UI.draft=null;UI.dirty=false;render();if(UI.status==="pending")scheduleSave(100);break;
   }
 });
@@ -6187,7 +6208,7 @@ root.addEventListener("change",e=>{
     el.value="";return}
   if(el.dataset.act==="pay"){marcarPago(UI.mk,el.dataset.id,el.checked);return}
   if(el.dataset.act==="metaativo"){const g=D().inv.metas[+el.dataset.i];g.ativos=g.ativos||[];const i=g.ativos.indexOf(el.dataset.id);if(el.checked&&i<0)g.ativos.push(el.dataset.id);if(!el.checked&&i>=0)g.ativos.splice(i,1);markDirty();return}
-  if(el.name==="pgc"){if(UI.modal&&UI.modal.t&&/^(mov|gadd|movconta)$/.test(UI.modal.type))UI.modal.t.conta=el.value;document.querySelectorAll(".pgopt").forEach(x=>x.classList.toggle("on",x.querySelector("input").checked));return}
+  if(el.name==="pgc"){if(UI.modal&&UI.modal.t&&/^(mov|gadd|movconta|atconta)$/.test(UI.modal.type))UI.modal.t.conta=el.value;document.querySelectorAll(".pgopt").forEach(x=>x.classList.toggle("on",x.querySelector("input").checked));return}
   if(el.dataset.fxpay){const d=D(),f=getPath(d,el.dataset.fxpay);const v=el.value;if(v.indexOf("conta:")===0){f.pay="conta";f.conta=v.slice(6)}else if(v==="conta"){f.pay="conta";f.conta=""}else{f.pay=v;f.conta=""}markDirty();render();return}
   if(el.id==="ant-d"&&UI.modal&&UI.modal.type==="antec"){antRefresh();return}
   if(el.dataset.ak){const m=UI.modal;const k=+el.dataset.ak;m.t.ks=(m.t.ks||[]).filter(x=>x!==k);if(el.checked)m.t.ks.push(k);antRefresh();return}
@@ -6365,6 +6386,13 @@ root.addEventListener("submit",e=>{
       else{const a=s.inv.ativos.find(x=>x.id===t.dest);if(!a)return;a.atual=round2((+a.atual||0)+t.value);
         if(t.tipo==="aporte"){a.aplicado=round2((+a.aplicado||0)+t.value);const dq=parseFloat(String(t.qtd||"").replace(",","."))||0;if(a.ticker&&dq>0)a.qtd=round6((+a.qtd||0)+dq);if(t.caixa!==false)s.inv.movs.push({id:uid("m"),ativo:a.id,tipo:"aporte",value:t.value,date})}}
       snapHist(s)});UI.modal=null;commit(400);return}
+  if(e.target.id==="atcform"){readModal();const t=m.t;const ct=apContaLida(t);const a0=S.inv.ativos.find(x=>x.id===m.id);if(!a0){UI.modal=null;render();return}
+    if(!ct){toast("Escolha de qual conta saiu o dinheiro.");return}
+    if(ct==="_nao"){both(s=>{const a=s.inv.ativos.find(x=>x.id===m.id);if(a)a.semOrigem=true});UI.modal=null;commit(300);return}
+    const v=round2(+t.value||0);if(!(v>0)){document.getElementById("ac-val").focus();return}
+    const date=t.date||hojeISO();const dt=toDate(date);dt.setHours(12,0,0,0);const ts=date<hojeISO()?dt.getTime():Date.now();
+    both(s=>{const a=s.inv.ativos.find(x=>x.id===m.id);if(!a)return;a.aplicado=round2((+a.aplicado||0)-v);a.atual=round2((+a.atual||0)-v);(s.inv.movs||[]).forEach(x=>{if(x.ativo===a.id&&x.tipo==="aporte"&&!x.transf&&!x.semCaixa)x.semConta=true})});
+    const rec={id:uid("tr"),de:"c:"+ct,para:"a:"+a0.id,valor:v,date,ts,semRend:true};saveTransf(rec);UI.lastConta=ct;UI.modal=null;commit(400);toast(`${brl(v)} saíram de ${trLado(rec.de)} para ${a0.name}`);return}
   if(e.target.id==="movcform"){const ct=apContaLida(m.t);if(!ct){toast("Escolha uma opção.");return}const mv=S.inv.movs.find(x=>x.id===m.id);if(!mv){UI.modal=null;render();return}
     if(ct==="_nao"){both(s=>{const x=s.inv.movs.find(y=>y.id===m.id);if(x)x.semConta=true});UI.modal=null;commit(300);return}
     const v=+mv.value||0;const dt=toDate(mv.date);dt.setHours(12,0,0,0);
