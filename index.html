@@ -2404,7 +2404,7 @@ function m3(b,l,r,ln){if(_eq(l,r))return l;if(_eq(b,l))return r;if(_eq(b,r))retu
     return ln?l:r}
   if(_isO(l)&&_isO(r)){const o={};const bb=_isO(b)?b:{};new Set(Object.keys(l).concat(Object.keys(r))).forEach(k=>{const v=m3(bb[k],l[k],r[k],ln);if(v!==undefined)o[k]=v});return o}
   return ln?l:r}
-const APP_VER="2026.12.28-2";const APP_NOME="Kāhore He Manu E";const APP_DATA="2026-12-28";let NOVA_VER=false,VER_CHK=0;
+const APP_VER="2026.12.29-1";const APP_NOME="Liability";const APP_DATA="2026-12-29";let NOVA_VER=false,VER_CHK=0;
 async function checaVersao(){if(!/^https?:$/.test(location.protocol)||Date.now()-VER_CHK<20*60e3||NOVA_VER)return;VER_CHK=Date.now();try{const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"});const tx=await r.text();const m=/const APP_VER="([^"]+)"/.exec(tx);if(m&&m[1]!==APP_VER){NOVA_VER=true;if(typeof render==="function"&&!UI.modal)render()}}catch(_){}}
 function gdNeedsReauth(){return GD_ENABLED&&gdCfg().on&&!!gClientId()&&!gdTok()&&navigator.onLine&&!UI.demo}
 async function gdTryReauth(){if(UI.dirty||UI.modal||document.visibilityState!=="visible")return false;let last=0;try{last=+sessionStorage.getItem("mf-gtry")||0}catch(_){}if(Date.now()-last<10*60e3)return false;try{sessionStorage.setItem("mf-gtry",String(Date.now()))}catch(_){}
@@ -3161,7 +3161,7 @@ function cDivisao(d){
 
 /* ---------- contas, fluxo de caixa e patrimônio ---------- */
 /* saldo de cada conta = saldo informado + lançamentos e transferências ligados a ela depois disso */
-function hojeISO(){return isoD(TODAY)}
+function hojeISO(){const a=isoD(TODAY),b=isoD(new Date());return b>a?b:a}
 function contaMovs(c,st){st=st||S;const out=[];const bTs=+c.baseTs||0,bDay=bTs?isoD(new Date(bTs)):"0000";
   const conta=(d,ts)=>d<=hojeISO()&&((+ts||0)>bTs||d>bDay);
   st.tx.forEach(t=>{if(t.conta!==c.id)return;
@@ -6358,7 +6358,8 @@ root.addEventListener("change",e=>{
     el.value="";return}
   if(el.dataset.act==="pay"){marcarPago(UI.mk,el.dataset.id,el.checked);return}
   if(el.dataset.act==="metaativo"){const g=D().inv.metas[+el.dataset.i];g.ativos=g.ativos||[];const i=g.ativos.indexOf(el.dataset.id);if(el.checked&&i<0)g.ativos.push(el.dataset.id);if(!el.checked&&i>=0)g.ativos.splice(i,1);markDirty();return}
-  if(el.name==="pgc"){if(UI.modal&&UI.modal.t&&/^(mov|gadd|movconta|atconta)$/.test(UI.modal.type))UI.modal.t.conta=el.value;document.querySelectorAll(".pgopt").forEach(x=>x.classList.toggle("on",x.querySelector("input").checked));return}
+  if(el.id==="pg-lem"){if(UI.modal&&UI.modal.t)UI.modal.t.lembrar=el.checked;return}
+  if(el.name==="pgc"){if(UI.modal&&UI.modal.t&&/^(pagarde|mov|gadd|movconta|atconta)$/.test(UI.modal.type))UI.modal.t.conta=el.value;document.querySelectorAll(".pgopt").forEach(x=>x.classList.toggle("on",x.querySelector("input").checked));return}
   if(el.dataset.fxpay){const d=D(),f=getPath(d,el.dataset.fxpay);const v=el.value;if(v.indexOf("conta:")===0){f.pay="conta";f.conta=v.slice(6)}else if(v==="conta"){f.pay="conta";f.conta=""}else{f.pay=v;f.conta=""}markDirty();render();return}
   if(el.id==="ant-d"&&UI.modal&&UI.modal.type==="antec"){antRefresh();return}
   if(el.dataset.ak){const m=UI.modal;const k=+el.dataset.ak;m.t.ks=(m.t.ks||[]).filter(x=>x!==k);if(el.checked)m.t.ks.push(k);antRefresh();return}
